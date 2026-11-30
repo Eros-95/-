@@ -1,0 +1,968 @@
+/* =====================================================================
+   医院信息系统（HIS）— 门诊药房管理分系统
+   视觉语言：纸质处方笺 / 药房台账
+   ---------------------------------------------------------------------
+   设计动机（全部来自页面本身的行业语言）：
+   - 处方纸微暖底色 + 深蓝墨黑文字 + 处方印章红 =「处方笺 + 盖章」隐喻
+   - 宋体 = 文书标题；黑体 = 界面正文；楷体/仿宋 = 规范条文引用
+   - 等宽数字 = 处方号 / 批号 / 效期 / 金额的核对（本系统核心任务）
+   - 状态徽章带信号圆点 = 药房窗口的状态灯；印章动效 = 「盖章确认」
+   - 零投影、伶俐直角 = 票据纸张的诚实，不模仿 SaaS 卡片
+   ===================================================================== */
+
+:root {
+  /* 纸面 */
+  --paper: #f4efe1;          /* 处方纸 */
+  --paper-deep: #eae3cd;     /* 纸的深一档（表头 / 品牌栏） */
+  --surface: #fffdf4;        /* 白纸面 */
+  --surface-tint: #f8f3e6;   /* 浅着墨（悬停 / 斑马） */
+
+  /* 墨 */
+  --ink: #232c3b;            /* 墨蓝黑（主文字 / 主操作） */
+  --ink-emerald-dark: #232c3b; /* 兼容旧引用 = 墨 */
+  --ink-2: #4e5a6c;          /* 次级文字 */
+  --text-muted: #5f6b7c;     /* 弱化文字（旧变量名保留） */
+  --ink-3: #8b93a1;
+  --hairline: #ddd2b8;       /* 纸面分隔线（暖褐） */
+
+  /* 印章红 —— 只出现在：抬头带 / 印章 / 危险态 */
+  --red: #a63a2b;
+  --red-deep: #8a2e21;
+  --red-soft: #f6e5e0;
+  --alert-vermilion: #a63a2b; /* 兼容旧引用 = 印章红 */
+
+  /* 语义信号 */
+  --green: #2e6b45;
+  --green-soft: #e3efe6;
+  --yellow: #9a6a1f;
+  --yellow-soft: #f6ecd4;
+  --blue: #33557c;
+  --blue-soft: #e3eaf2;
+
+  /* 字体 */
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-hand: "FangSong", "STFangsong", "KaiTi", "STKaiti", "Kaiti SC", "楷体", "仿宋", serif;
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+
+  --radius: 3px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--paper); }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--paper);
+  /* 极淡的纸纹：定点的白光 + 细密的水平纤维线（几乎不可见，只为去“纯色”感） */
+  background-image:
+    radial-gradient(1100px 700px at 12% -8%, rgba(255, 255, 255, 0.55), transparent 62%),
+    radial-gradient(900px 600px at 108% 112%, rgba(140, 120, 70, 0.08), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(130, 110, 60, 0.02) 0 1px, transparent 1px 3px);
+  background-attachment: fixed;
+  color: var(--ink);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(166, 58, 43, 0.18);
+}
+
+/* 全局：处方笺抬头红带（登录页与工作台共同的身份线） */
+.app-shell, .login-shell {
+  border-top: 4px solid var(--red);
+}
+
+/* =====================================================================
+   左导轨（病历夹装订边）
+   ===================================================================== */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar-rail {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--ink);
+  color: #f2eee2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+/* 品牌块：病历夹上的纸签 */
+.brand-block {
+  padding: 20px 18px 14px;
+  border-bottom: 1px solid rgba(242, 238, 226, 0.14);
+}
+
+.brand-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* 小方章：品牌记忆点 */
+.mini-seal {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--red);
+  color: #fdf7f2;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 19px;
+  border: 1px solid #fdf7f2;
+  border-radius: 4px;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 1px var(--red), 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.brand-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: #fffdf4;
+}
+
+.brand-sub {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #cfc8b4;
+  letter-spacing: 0.02em;
+}
+
+.rail-nav {
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: transparent;
+  color: #ddd6c2;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.rail-btn:hover {
+  background: rgba(255, 253, 244, 0.08);
+  color: #ffffff;
+}
+
+.rail-btn.active {
+  position: relative;
+  background: #fffdf4;
+  color: var(--ink);
+  font-weight: 700;
+  border-color: #fffdf4;
+}
+
+.rail-btn.active::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--red);
+}
+
+.rail-footer {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(242, 238, 226, 0.14);
+  font-size: 12.5px;
+}
+
+.user-pill {
+  margin-bottom: 10px;
+  line-height: 1.5;
+  color: #f2eee2;
+}
+
+.user-pill strong {
+  color: #ffffff;
+}
+
+.user-role-tag {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: rgba(255, 253, 244, 0.14);
+  border: 1px solid rgba(255, 253, 244, 0.28);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: #fffdf4;
+}
+
+/* =====================================================================
+   工作区：纸面
+   ===================================================================== */
+.workspace-main {
+  flex: 1;
+  min-width: 0;
+  max-width: 1720px;
+  padding: 24px 28px 44px;
+  animation: sheetReveal 340ms var(--ease-out) both;
+}
+
+/* 唯一的进场编排：一次“文书摊开”，含标题墨线从左向右画出 */
+@keyframes sheetReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-header {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.page-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  animation: drawRule 460ms var(--ease-out) 120ms both;
+}
+
+@keyframes drawRule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.page-heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.page-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 印章：页面右上角的落款红章（唯一花哨元素，克制的 8° 倾斜） */
+.seal {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 2px;
+  background: var(--red);
+  color: #fdf7f2;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  border: 1.5px solid #fdf7f2;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--red), 0 4px 12px rgba(138, 46, 33, 0.22);
+  transform: rotate(-8deg);
+  animation: sealStamp 320ms var(--ease-out) 200ms both;
+}
+
+@keyframes sealStamp {
+  0% { transform: rotate(-18deg) scale(1.45, 0.72); opacity: 0; }
+  60% { transform: rotate(-8deg) scale(0.96, 1.04); opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+
+/* =====================================================================
+   处方笺面板：1px 实线、伶俐直角、零投影
+   ===================================================================== */
+.sheet-panel {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 14px 18px 18px;
+  margin-bottom: 16px;
+}
+
+/* 台账账页底纹：极淡的横格线，让留白变成纸张 */
+.sheet-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(35, 44, 59, 0.035) 0,
+    rgba(35, 44, 59, 0.035) 1px,
+    transparent 1px,
+    transparent 27px
+  );
+  background-origin: padding-box;
+  background-position: 0 14px;
+}
+
+/* 右下角竖排水印章，一眼认出这是哪本台账 */
+.sheet-panel::after {
+  content: var(--ledger-mark, "门诊台账");
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  font-family: var(--font-hand);
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  writing-mode: vertical-rl;
+  color: rgba(166, 58, 43, 0.22);
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-clinic {
+  --ledger-mark: "门诊闭环台账";
+}
+
+.page-pharmacy {
+  --ledger-mark: "门诊药房台账";
+}
+
+.page-reports {
+  --ledger-mark: "报表审计底账";
+}
+
+.sheet-panel h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  gap: 16px;
+}
+
+/* 台账 KPI 条 */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.kpi-cell {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 13px 16px 12px;
+}
+
+.kpi-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--red);
+}
+
+.kpi-label {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+.kpi-val {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* =====================================================================
+   药房二级工具条
+   ===================================================================== */
+.pharmacy-bar {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.subnav-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.subnav-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.subnav-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.subnav-btn.active {
+  background: var(--ink);
+  color: #fffdf4;
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+/* 页面根节点用弹性列撑满一屏，内容不足时底线依然落地 */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 150px);
+}
+
+/* 每页底部一条虚线收尾线：台账翻到底的样子 */
+.page::after {
+  content: "";
+  margin-top: auto;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(35, 44, 59, 0.35) 0 7px,
+    transparent 7px 12px
+  );
+  opacity: 0.5;
+}
+
+/* =====================================================================
+   数据表格：票据细横线，等宽核数字
+   ===================================================================== */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+
+th {
+  background: var(--paper-deep);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+tbody tr {
+  transition: background-color 120ms ease;
+}
+
+tbody tr:hover {
+  background: var(--surface-tint);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.num-col {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* =====================================================================
+   表单：纸面上的字段，下划线着墨
+   ===================================================================== */
+.form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+input, select {
+  padding: 7px 10px;
+  border: 1px solid #d6cbb0;
+  border-bottom: 2px solid #c9bda0;
+  border-radius: 2px;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  background: var(--surface);
+  color: var(--ink);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+input::placeholder {
+  color: var(--ink-3);
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--ink);
+  border-bottom-color: var(--ink);
+  box-shadow: 0 2px 0 0 rgba(35, 44, 59, 0.12);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   按钮：墨色确认 = “盖章”
+   ===================================================================== */
+.btn {
+  padding: 7px 15px;
+  border-radius: var(--radius);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+  background: var(--ink);
+  color: #fffdf4;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease, opacity 140ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #313d51;
+  border-color: #313d51;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 印章动作：发药确认 / 二审发药 / 按医嘱发药 / 开方划价 —— 最重的落款 */
+.btn-accent {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: var(--red-deep);
+  border-color: var(--red-deep);
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  font-weight: 500;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: #eef0f4;
+}
+
+.btn-ghost-light {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 253, 244, 0.35);
+  background: transparent;
+  color: #fffdf4;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-ghost-light:hover {
+  background: rgba(255, 253, 244, 0.12);
+}
+
+/* =====================================================================
+   状态徽章：带信号圆点的状态灯
+   ===================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.badge-ok {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: #c3d9c9;
+}
+.badge-warn {
+  background: var(--yellow-soft);
+  color: var(--yellow);
+  border-color: #e2d2a4;
+}
+.badge-danger {
+  background: var(--red-soft);
+  color: var(--red-deep);
+  border-color: #e7c3ba;
+}
+.badge-info {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: #c6d4e4;
+}
+
+/* =====================================================================
+   操作反馈：错误 / 成功 / AI 提醒
+   ===================================================================== */
+.alert {
+  padding: 11px 14px;
+  border-radius: 2px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  border-left: 3px solid;
+  animation: stampIn 220ms var(--ease-out) both;
+}
+
+@keyframes stampIn {
+  0% { opacity: 0; transform: scale(0.985); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.alert-error {
+  background: var(--red-soft);
+  color: var(--red-deep);
+  border-color: var(--red);
+}
+.alert-ok {
+  background: var(--green-soft);
+  color: var(--green);
+  border-color: var(--green);
+}
+.alert-ai {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+/* =====================================================================
+   登录页：处方笺双栏
+   ===================================================================== */
+.login-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  background:
+    radial-gradient(1000px 640px at 8% -6%, rgba(255, 255, 255, 0.5), transparent 60%),
+    var(--paper);
+}
+
+.login-brand-pane {
+  background: var(--paper-deep);
+  border-right: 1px solid var(--hairline);
+  color: var(--ink);
+  padding: 52px 48px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.login-brand-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+/* 浅底下的方章：白色描边换浅纸色，去掉深色阴影 */
+.login-brand-title .mini-seal {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 1px var(--red), 0 2px 6px rgba(74, 64, 44, 0.18);
+}
+
+.login-brand-pane h1 {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--ink);
+}
+
+.login-brand-sub {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  max-width: 460px;
+  line-height: 1.8;
+}
+
+/* 规范条文：楷体引用《医院信息系统基本功能规范》 */
+.login-citation {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-hand);
+  font-size: 13.5px;
+  line-height: 2;
+  color: var(--ink-2);
+  max-width: 480px;
+}
+
+.login-citation::before {
+  content: "《医院信息系统基本功能规范》";
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+/* RBAC 角色条：内容即装饰 */
+.login-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.role-chip {
+  padding: 4px 12px;
+  border: 1px solid #cbbc9c;
+  border-radius: 999px;
+  background: rgba(255, 253, 244, 0.45);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.role-chip b {
+  color: var(--red-deep);
+  font-weight: 600;
+}
+
+.login-form-pane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+
+/* 登录卡 = 一张竖式处方笺：外纸框 + 内红框 */
+.login-card {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  background: var(--surface);
+  border: 1px solid #c9bda0;
+  border-radius: 2px;
+  padding: 32px 30px 26px;
+  box-shadow: 0 18px 44px rgba(74, 64, 44, 0.14);
+  animation: sheetReveal 380ms var(--ease-out) both;
+}
+
+.login-card::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--red);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* 卡角小章：认证印 */
+.login-card .seal {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 40px;
+  height: 40px;
+  font-size: 13px;
+  z-index: 1;
+  animation: sealStamp 320ms var(--ease-out) 260ms both;
+}
+
+.login-card::before {
+  content: "门诊药房管理";
+  position: absolute;
+  top: 20px;
+  left: 28px;
+  font-family: var(--font-hand);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.login-card h2 {
+  margin: 26px 0 6px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.login-card .login-card-desc {
+  margin: 0 0 20px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* =====================================================================
+   响应式
+   ===================================================================== */
+@media (max-width: 960px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar-rail {
+    width: 100%;
+  }
+  .rail-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .rail-btn {
+    white-space: nowrap;
+  }
+  .rail-btn.active::before {
+    left: 6px;
+    right: 6px;
+    top: auto;
+    bottom: -2px;
+    width: auto;
+    height: 3px;
+  }
+  .login-shell {
+    grid-template-columns: 1fr;
+  }
+  .login-brand-pane {
+    padding: 32px 24px;
+  }
+  .workspace-main {
+    padding: 20px 18px 48px;
+  }
+}
+
+/* 动效降级：尊重系统设置 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 登录页中段：药房草本与药瓶插画，mix-blend-mode: multiply 无缝融入处方纸底色 */
+.login-brand-art {
+  width: 100%;
+  max-width: 460px;
+  margin: 4px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-brand-art img {
+  width: 100%;
+  height: auto;
+  max-height: 250px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+  user-select: none;
+  pointer-events: none;
+}
