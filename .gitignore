@@ -1,6 +1,6 @@
 # --- 依赖与构建产物 ---
 node_modules/
-dist/
+# frontend/dist 为构建产物,需提交入库供 Render 后端同源托管
 *.log
 
 # --- 环境与密钥(绝不入库) ---
