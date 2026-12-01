@@ -49,3 +49,12 @@ if FRONTEND_DIST.exists() and (FRONTEND_DIST / "index.html").exists():
     @app.get("/")
     def serve_frontend_root():
         return FileResponse(str(FRONTEND_DIST / "index.html"))
+
+    # SPA fallback:dist 根目录的资源(图片等)按文件返回,其余路径回退到 index.html
+    @app.get("/{full_path:path}")
+    def serve_frontend_spa(full_path: str):
+        if full_path:
+            candidate = FRONTEND_DIST / full_path
+            if candidate.is_file():
+                return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
