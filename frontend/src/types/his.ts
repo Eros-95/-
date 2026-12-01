@@ -36,6 +36,8 @@ export interface Drug {
   insurance_type: '甲类' | '乙类' | '自费';
   insurance_code: string;
   manufacturer: string;
+  batch_no?: string;
+  expiry_date?: string;
   drug_source: string;
   drug_attribute: string;
   drug_category: string;
@@ -102,6 +104,8 @@ export interface PrescriptionItem {
   insurance_type: string;
   insurance_code: string;
   manufacturer: string;
+  batch_no?: string;
+  expiry_date?: string;
   drug_category: string;
   is_controlled: number;
 }

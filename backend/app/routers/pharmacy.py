@@ -829,7 +829,9 @@ def list_inpatient_orders(
     sql = """
         SELECT o.*, a.admission_no, a.ward_bed, p.name AS patient_name, p.id_card_masked,
                doc.name AS doctor_name, ph.name AS pharmacy_name,
-               d.generic_name, d.specification, d.dosage_form, d.manufacturer, d.insurance_type
+               d.generic_name, d.specification, d.dosage_form, d.manufacturer, d.insurance_type,
+               (SELECT b.batch_no FROM drug_batches b WHERE b.pharmacy_id = o.pharmacy_id AND b.drug_id = o.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS batch_no,
+               (SELECT b.expiry_date FROM drug_batches b WHERE b.pharmacy_id = o.pharmacy_id AND b.drug_id = o.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS expiry_date
         FROM inpatient_orders o
         JOIN inpatient_admissions a ON o.admission_id = a.id
         JOIN patients p ON o.patient_id = p.id
