@@ -89,6 +89,9 @@ body {
 .sidebar-rail {
   width: 240px;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
   background: var(--ink);
   color: #f2eee2;
   display: flex;
@@ -360,7 +363,7 @@ body {
 }
 
 .page-clinic {
-  --ledger-mark: "门诊闭环台账";
+  --ledger-mark: "门诊首页台账";
 }
 
 .page-pharmacy {
@@ -910,6 +913,8 @@ button:focus-visible {
   }
   .sidebar-rail {
     width: 100%;
+    position: static;
+    height: auto;
   }
   .rail-nav {
     flex-direction: row;
@@ -965,4 +970,49 @@ button:focus-visible {
   opacity: 0.92;
   user-select: none;
   pointer-events: none;
+}
+
+/* 登录页：一行4个并排角色选择按钮 */
+.demo-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.demo-role-btn {
+  padding: 7px 4px;
+  border: 1px solid #c9bda0;
+  border-radius: 3px;
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.demo-role-btn:hover {
+  border-color: var(--ink);
+  background: var(--paper-deep);
+}
+
+.demo-role-btn.active {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red-deep);
+  font-weight: 700;
+}
+
+/* 表格折叠查看更多按钮栏 */
+.table-more-bar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--hairline);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
 }

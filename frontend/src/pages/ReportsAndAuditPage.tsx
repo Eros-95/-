@@ -6,18 +6,24 @@ interface Props {
   user: UserInfo;
 }
 
+const DEFAULT_ROWS = 6;
+
 export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
   const [summary, setSummary] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [actionFilter, setActionFilter] = useState('');
+  const [showAllLogs, setShowAllLogs] = useState(false);
   const [error, setError] = useState('');
+
+  const canExport = user.role === 'admin' || user.role === 'pharmacist' || user.role === 'cashier';
+  const canViewLogs = user.role === 'admin' || user.role === 'pharmacist';
 
   const loadData = async () => {
     setError('');
     try {
       const s = await apiRequest<any>('/api/reports/summary');
       setSummary(s);
-      if (user.role === 'admin' || user.role === 'pharmacist') {
+      if (canViewLogs) {
         const q = actionFilter ? `?action=${encodeURIComponent(actionFilter)}` : '';
         const l = await apiRequest<any[]>(`/api/audit-logs${q}`);
         setLogs(l);
@@ -47,10 +53,13 @@ export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
       });
   };
 
+  const visibleLogs = showAllLogs ? logs : logs.slice(0, DEFAULT_ROWS);
+
   return (
-    <div>
+    <div className="page page-reports">
       <header className="page-header">
         <h1 className="page-heading">报表与审计</h1>
+        <span className="seal" aria-hidden="true">审计</span>
       </header>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -79,9 +88,11 @@ export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
           <div className="sheet-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ borderBottom: 'none', margin: 0, paddingBottom: 0 }}>各类别处方量统计</h3>
-              <button className="btn btn-outline" onClick={handleExportCsv}>
-                导出统计报表 CSV
-              </button>
+              {canExport && (
+                <button className="btn btn-outline" onClick={handleExportCsv}>
+                  导出统计报表 CSV
+                </button>
+              )}
             </div>
             <div className="table-wrap">
               <table>
@@ -109,7 +120,7 @@ export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
         </>
       )}
 
-      {(user.role === 'admin' || user.role === 'pharmacist') && (
+      {canViewLogs && (
         <div className="sheet-panel">
           <h3>操作审计日志</h3>
           <div className="form-row">
@@ -135,7 +146,7 @@ export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
                 </tr>
               </thead>
               <tbody>
-                {logs.map((l) => (
+                {visibleLogs.map((l) => (
                   <tr key={l.id}>
                     <td className="mono">{l.created_at}</td>
                     <td>{l.username}</td>
@@ -152,6 +163,13 @@ export const ReportsAndAuditPage: React.FC<Props> = ({ user }) => {
               </tbody>
             </table>
           </div>
+          {logs.length > DEFAULT_ROWS && (
+            <div className="table-more-bar">
+              <button type="button" className="btn btn-outline" onClick={() => setShowAllLogs(!showAllLogs)}>
+                {showAllLogs ? '收起' : `查看更多（共 ${logs.length} 条）`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
