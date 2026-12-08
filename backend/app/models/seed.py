@@ -245,9 +245,9 @@ def seed_demo_data(db_path: Optional[str] = None) -> None:
                     qty = 1 if d_row["is_controlled"] else (1 + (i % 3))
                     tot = round(d_row["unit_price"] * qty, 2)
                     rx_no = f"RX-PH{ph_id}-{i+1:03d}"
-                    paid_at = "datetime('now', 'localtime')" if st != "待收费" else "NULL"
-                    rev_at = "datetime('now', 'localtime')" if st in ("一审通过", "已发药") else "NULL"
-                    disp_at = "datetime('now', 'localtime')" if st == "已发药" else "NULL"
+                    paid_at = "datetime('now', '+8 hours')" if st != "待收费" else "NULL"
+                    rev_at = "datetime('now', '+8 hours')" if st in ("一审通过", "已发药") else "NULL"
+                    disp_at = "datetime('now', '+8 hours')" if st == "已发药" else "NULL"
                     rec_name = patient_names[patient_id - 1] if st == "已发药" else ""
 
                     rx_cur = conn.execute(

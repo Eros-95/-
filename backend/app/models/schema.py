@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT NOT NULL CHECK(role IN ('admin', 'doctor', 'cashier', 'pharmacist')),
     pharmacy_id INTEGER REFERENCES pharmacies(id),
     is_active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS departments (
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS patients (
     birth_date TEXT NOT NULL,
     id_card_masked TEXT NOT NULL UNIQUE,
     phone TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS schedules (
@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS reg_orders (
     schedule_id INTEGER NOT NULL REFERENCES schedules(id),
     status TEXT NOT NULL CHECK(status IN ('候诊', '就诊', '完成', '取消')),
     queue_no INTEGER NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS drugs (
@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS drugs (
     min_stock_alert INTEGER NOT NULL DEFAULT 20 CHECK(min_stock_alert >= 0),
     is_controlled INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     UNIQUE(generic_name, specification, manufacturer)
 );
 
@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS drug_batches (
     expiry_date TEXT NOT NULL,
     quantity INTEGER NOT NULL CHECK(quantity >= 0),
     cost_price REAL NOT NULL DEFAULT 0 CHECK(cost_price >= 0),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     UNIQUE(pharmacy_id, drug_id, batch_no)
 );
 
@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS prescriptions (
     receiver_name TEXT NOT NULL DEFAULT '',
     reviewer_id INTEGER REFERENCES users(id),
     dispenser_id INTEGER REFERENCES users(id),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     paid_at TEXT,
     reviewed_at TEXT,
     dispensed_at TEXT
@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS charge_orders (
     total_amount REAL NOT NULL CHECK(total_amount >= 0),
     payment_method TEXT NOT NULL CHECK(payment_method IN ('医保统筹', '微信', '支付宝', '现金', '银行卡')),
     cashier_id INTEGER NOT NULL REFERENCES users(id),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS inpatient_admissions (
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS inpatient_admissions (
     doctor_id INTEGER NOT NULL REFERENCES doctors(id),
     ward_bed TEXT NOT NULL,
     status TEXT NOT NULL CHECK(status IN ('在院', '已出院')),
-    admitted_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    admitted_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS inpatient_orders (
@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS inpatient_orders (
     total_amount REAL NOT NULL CHECK(total_amount >= 0),
     dosage_note TEXT NOT NULL DEFAULT '每日一次，遵医嘱',
     status TEXT NOT NULL CHECK(status IN ('待划价记账', '已记账待发药', '已摆药发药', '已停嘱')),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     billed_at TEXT,
     dispensed_at TEXT,
     dispenser_id INTEGER REFERENCES users(id)
@@ -182,7 +182,7 @@ CREATE TABLE IF NOT EXISTS inpatient_ledger (
     order_id INTEGER NOT NULL REFERENCES inpatient_orders(id),
     amount REAL NOT NULL CHECK(amount >= 0),
     operator_id INTEGER REFERENCES users(id),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS stock_transactions (
@@ -202,7 +202,7 @@ CREATE TABLE IF NOT EXISTS stock_transactions (
     related_order_no TEXT NOT NULL DEFAULT '',
     operator_id INTEGER REFERENCES users(id),
     remark TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS purchase_plans (
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS purchase_plans (
     status TEXT NOT NULL CHECK(status IN ('草稿', '已发往药库', '药库已确认')),
     total_estimated_amount REAL NOT NULL DEFAULT 0,
     created_by INTEGER REFERENCES users(id),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS purchase_plan_items (
@@ -230,7 +230,7 @@ CREATE TABLE IF NOT EXISTS warehouse_outbound_orders (
     outbound_no TEXT NOT NULL UNIQUE,
     pharmacy_id INTEGER NOT NULL REFERENCES pharmacies(id),
     status TEXT NOT NULL CHECK(status IN ('待入库确认', '已入库确认')),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours')),
     confirmed_at TEXT,
     confirmed_by INTEGER REFERENCES users(id)
 );
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS pharmacy_settlements (
     book_amount REAL NOT NULL,
     physical_amount REAL NOT NULL,
     operator_id INTEGER REFERENCES users(id),
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -272,7 +272,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     target_id TEXT NOT NULL DEFAULT '',
     detail TEXT NOT NULL DEFAULT '',
     ip_address TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now', '+8 hours'))
 );
 """
 

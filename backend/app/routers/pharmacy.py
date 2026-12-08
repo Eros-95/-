@@ -212,7 +212,7 @@ def first_level_review(
         if rx["status"] != "已收费":
             raise HTTPException(status_code=400, detail=f"处方当前状态为【{rx['status']}】，无法执行一审")
         conn.execute(
-            "UPDATE prescriptions SET status = '一审通过', reviewer_id = ?, reviewed_at = datetime('now', 'localtime') WHERE id = ?;",
+            "UPDATE prescriptions SET status = '一审通过', reviewer_id = ?, reviewed_at = datetime('now', '+8 hours') WHERE id = ?;",
             (user["user_id"], prescription_id),
         )
         write_audit_log(
@@ -289,7 +289,7 @@ def dispense_prescription(
         conn.execute(
             """
             UPDATE prescriptions
-            SET status = '已发药', dispenser_id = ?, receiver_name = ?, dispensed_at = datetime('now', 'localtime')
+            SET status = '已发药', dispenser_id = ?, receiver_name = ?, dispensed_at = datetime('now', '+8 hours')
             WHERE id = ?;
             """,
             (user["user_id"], receiver, prescription_id),
@@ -547,7 +547,7 @@ def confirm_warehouse_inbound(
             )
 
         conn.execute(
-            "UPDATE warehouse_outbound_orders SET status = '已入库确认', confirmed_at = datetime('now', 'localtime'), confirmed_by = ? WHERE id = ?;",
+            "UPDATE warehouse_outbound_orders SET status = '已入库确认', confirmed_at = datetime('now', '+8 hours'), confirmed_by = ? WHERE id = ?;",
             (user["user_id"], outbound_id),
         )
         write_audit_log(
@@ -829,7 +829,9 @@ def list_inpatient_orders(
     sql = """
         SELECT o.*, a.admission_no, a.ward_bed, p.name AS patient_name, p.id_card_masked,
                doc.name AS doctor_name, ph.name AS pharmacy_name,
-               d.generic_name, d.specification, d.dosage_form, d.manufacturer, d.insurance_type
+               d.generic_name, d.specification, d.dosage_form, d.manufacturer, d.insurance_type,
+               (SELECT b.batch_no FROM drug_batches b WHERE b.pharmacy_id = o.pharmacy_id AND b.drug_id = o.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS batch_no,
+               (SELECT b.expiry_date FROM drug_batches b WHERE b.pharmacy_id = o.pharmacy_id AND b.drug_id = o.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS expiry_date
         FROM inpatient_orders o
         JOIN inpatient_admissions a ON o.admission_id = a.id
         JOIN patients p ON o.patient_id = p.id
@@ -905,7 +907,7 @@ def bill_inpatient_order(
         conn.execute(
             """
             UPDATE inpatient_orders
-            SET unit_price = ?, total_amount = ?, status = '已记账待发药', billed_at = datetime('now', 'localtime')
+            SET unit_price = ?, total_amount = ?, status = '已记账待发药', billed_at = datetime('now', '+8 hours')
             WHERE id = ?;
             """,
             (drug["unit_price"], recalc_amount, order_id),
@@ -950,7 +952,7 @@ def dispense_inpatient_order(
         conn.execute(
             """
             UPDATE inpatient_orders
-            SET status = '已摆药发药', dispenser_id = ?, dispensed_at = datetime('now', 'localtime')
+            SET status = '已摆药发药', dispenser_id = ?, dispensed_at = datetime('now', '+8 hours')
             WHERE id = ?;
             """,
             (user["user_id"], order_id),

@@ -222,12 +222,14 @@ def list_prescriptions(
             SELECT pi.id, pi.drug_id, pi.quantity, pi.unit_price, pi.subtotal, pi.dosage_note,
                    d.generic_name, d.trade_name, d.alias_name, d.specification, d.dosage_form,
                    d.insurance_type, d.insurance_code, d.manufacturer, d.drug_source,
-                   d.drug_attribute, d.drug_category, d.pack_size, d.is_controlled
+                   d.drug_attribute, d.drug_category, d.pack_size, d.is_controlled,
+                   (SELECT b.batch_no FROM drug_batches b WHERE b.pharmacy_id = ? AND b.drug_id = pi.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS batch_no,
+                   (SELECT b.expiry_date FROM drug_batches b WHERE b.pharmacy_id = ? AND b.drug_id = pi.drug_id AND b.quantity > 0 ORDER BY b.expiry_date ASC, b.id ASC LIMIT 1) AS expiry_date
             FROM prescription_items pi
             JOIN drugs d ON pi.drug_id = d.id
             WHERE pi.prescription_id = ?;
             """,
-            (row["id"],),
+            (row["pharmacy_id"], row["pharmacy_id"], row["id"]),
         ).fetchall()
         item["items"] = [dict(i) for i in items]
         result.append(item)
@@ -352,7 +354,7 @@ def charge_prescription(
             (charge_no, rx["id"], rx["patient_id"], recalculated_total, body.payment_method, user["user_id"]),
         )
         conn.execute(
-            "UPDATE prescriptions SET status = '已收费', total_amount = ?, paid_at = datetime('now', 'localtime') WHERE id = ?;",
+            "UPDATE prescriptions SET status = '已收费', total_amount = ?, paid_at = datetime('now', '+8 hours') WHERE id = ?;",
             (recalculated_total, rx["id"]),
         )
         write_audit_log(

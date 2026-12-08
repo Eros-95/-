@@ -1,10 +1,11 @@
 """
 医院信息系统（HIS）一键启动脚本（跨平台：Windows / macOS / Linux）
-功能：自动创建/修复后端独立环境 -> 安装前端依赖（含国内镜像兜底） -> 启动前后端 -> 自动打开浏览器。
+功能：自动创建/修复后端独立环境 -> 安装前端依赖（含国内镜像兜底） -> 检查端口 -> 启动前后端 -> 自动打开浏览器。
 """
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -25,6 +26,12 @@ def get_venv_python() -> str:
     if os.name == "nt":
         return str(VENV_DIR / "Scripts" / "python.exe")
     return str(VENV_DIR / "bin" / "python")
+
+
+def is_port_in_use(port: int, host: str = "127.0.0.1") -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.6)
+        return s.connect_ex((host, port)) == 0
 
 
 def ensure_backend_env() -> tuple[str, dict]:
@@ -131,25 +138,39 @@ def main() -> None:
         ensure_frontend_deps(npm_cmd)
 
     print("[4/4] 正在启动服务 ...")
-    backend_proc = subprocess.Popen(
-        [py_exe, "-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
-        cwd=str(BACKEND_DIR),
-        env=py_env,
-    )
+    backend_proc = None
+    if is_port_in_use(8000):
+        print("[提示] 8000 端口已被占用（可能后端已在运行），将直接复用现有后端服务。")
+    else:
+        backend_proc = subprocess.Popen(
+            [py_exe, "-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
+            cwd=str(BACKEND_DIR),
+            env=py_env,
+        )
 
     frontend_proc = None
     if npm_cmd:
-        frontend_proc = subprocess.Popen([npm_cmd, "run", "dev"], cwd=str(FRONTEND_DIR))
+        if is_port_in_use(5173):
+            print("[提示] 5173 端口已被占用（可能前端已在运行），将直接打开浏览器。")
+        else:
+            frontend_proc = subprocess.Popen([npm_cmd, "run", "dev"], cwd=str(FRONTEND_DIR))
 
     if wait_for_url("http://127.0.0.1:8000/health", timeout_sec=15):
         print("后端已就绪：http://127.0.0.1:8000")
+    else:
+        print("[警告] 后端 8000 端口未在 15 秒内就绪，请检查上方后端报错。")
 
-    if frontend_proc and wait_for_url("http://localhost:5173", timeout_sec=15):
+    if (frontend_proc or is_port_in_use(5173)) and wait_for_url("http://localhost:5173", timeout_sec=15):
         print("前端已就绪：http://localhost:5173，正在自动打开浏览器 ...")
         webbrowser.open("http://localhost:5173")
     elif has_dist:
         print("未启动 Vite，已启用后端托管前端：http://127.0.0.1:8000")
         webbrowser.open("http://127.0.0.1:8000")
+
+    if backend_proc is None and frontend_proc is None:
+        print("服务已在运行中，可直接在浏览器访问 http://localhost:5173")
+        input("按回车键退出...")
+        return
 
     def shutdown(*_):
         print("\n正在停止服务 ...")
@@ -160,13 +181,16 @@ def main() -> None:
         sys.exit(0)
 
     signal.signal(signal.SIGINT, shutdown)
-    signal.signal(signal.SIGTERM, shutdown)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, shutdown)
 
     try:
         while True:
-            if backend_proc.poll() is not None:
+            if backend_proc is not None and backend_proc.poll() is not None:
+                print(f"\n[错误] 后端进程意外退出（退出码: {backend_proc.returncode}）。")
                 break
             if frontend_proc is not None and frontend_proc.poll() is not None:
+                print(f"\n[错误] 前端进程意外退出（退出码: {frontend_proc.returncode}）。")
                 break
             time.sleep(1)
     except KeyboardInterrupt:

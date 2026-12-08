@@ -7,10 +7,10 @@ interface Props {
 }
 
 const DEMO_ACCOUNTS = [
-  { label: '管理员 (admin)', u: 'admin', p: 'Admin@123' },
-  { label: '医生 (doctor1)', u: 'doctor1', p: 'Doctor@123' },
-  { label: '收费员 (cashier1)', u: 'cashier1', p: 'Cashier@123' },
-  { label: '药师 (pharmacist1)', u: 'pharmacist1', p: 'Pharma@123' },
+  { label: '管理员', u: 'admin', p: 'Admin@123' },
+  { label: '医生', u: 'doctor1', p: 'Doctor@123' },
+  { label: '收费员', u: 'cashier1', p: 'Cashier@123' },
+  { label: '药师', u: 'pharmacist1', p: 'Pharma@123' },
 ];
 
 export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
@@ -71,10 +71,25 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
       <section className="login-form-pane">
         <div className="login-card">
           <div className="seal">认证</div>
-          <h2>工作人员登录</h2>
-          <p className="login-card-desc">请使用对应岗位账号进入工作台</p>
+          <h2 style={{ marginBottom: 16 }}>工作人员登录</h2>
 
           {error && <div className="alert alert-error">{error}</div>}
+
+          <div className="demo-role-grid">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.u}
+                type="button"
+                className={`demo-role-btn ${username === acc.u ? 'active' : ''}`}
+                onClick={() => {
+                  setUsername(acc.u);
+                  setPassword(acc.p);
+                }}
+              >
+                {acc.label}
+              </button>
+            ))}
+          </div>
 
           <form onSubmit={handleSubmit}>
             <div style={{ marginBottom: 12 }}>
@@ -100,26 +115,6 @@ export const LoginPage: React.FC<Props> = ({ onLoginSuccess }) => {
               {loading ? '正在登录...' : '登录系统'}
             </button>
           </form>
-
-          <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--hairline)' }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>演示账号</div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.u}
-                  type="button"
-                  className="btn btn-outline"
-                  style={{ fontSize: 12, padding: '4px 9px' }}
-                  onClick={() => {
-                    setUsername(acc.u);
-                    setPassword(acc.p);
-                  }}
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
     </div>
